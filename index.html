@@ -237,6 +237,59 @@ footer{color:var(--muted);font-size:.85rem;padding:4px 0 30px}
   .formrow{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+
+/* Cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:18px}
+.card{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--bg)}
+.card .k{display:block;font-size:.85rem;color:var(--muted)}
+.card .v{display:block;font:700 1.45rem/1.1 "Barlow Condensed",sans-serif}
+.card .s{display:block;font-size:.85rem;color:var(--muted)}
+.card.lead{background:var(--gold-soft);border-color:var(--gold)}
+.card.pay{border-color:var(--ink)}
+/* Player chips */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.pchip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;cursor:pointer;color:var(--ink);font-size:.92rem}
+.pchip[aria-pressed="true"]{background:var(--felt);border-color:var(--felt-lo);color:#fff}
+.pchip:disabled{cursor:default;opacity:1}
+.pchip[aria-pressed="false"]:disabled{opacity:.55}
+/* Games */
+.sect{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:20px 0 8px}
+.sect h4{margin:0;font:600 1.15rem "Barlow Condensed",sans-serif}
+.games{display:flex;flex-direction:column;gap:8px}
+.game{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}
+.game-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.game-head strong{font:600 1.05rem "Barlow Condensed",sans-serif}
+.game-scores{display:flex;flex-wrap:wrap;gap:6px}
+.gs{display:inline-flex;gap:6px;align-items:center;border-radius:999px;padding:2px 3px 2px 10px;background:var(--surface);border:1px solid var(--line);font-size:.92rem}
+.gs b{font:700 .95rem/1.5 "Barlow Condensed",sans-serif;background:var(--chalk-soft);border-radius:999px;padding:0 8px;min-width:2rem;text-align:center}
+.gs.w b{background:var(--yellow);color:#1A1A1A}
+.gs.l b{background:#111;color:#fff}
+.bill{border-left:4px solid var(--ink);background:var(--bg);padding:10px 14px;border-radius:0 8px 8px 0;margin-top:10px}
+.bill+.bill{margin-top:8px}
+.paid{display:inline-flex;gap:6px;align-items:center;cursor:pointer;white-space:nowrap}
+.paid input{accent-color:var(--felt);width:18px;height:18px}
+.tag{display:inline-block;font-size:.75rem;padding:0 7px;border-radius:999px;background:#111;color:#fff;vertical-align:middle;margin-left:4px}
+.tag.ok{background:var(--felt)}
+/* Game dialog */
+.grow-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-top:6px;cursor:pointer}
+.grow-row.active{border-color:var(--felt);box-shadow:inset 4px 0 0 var(--felt);background:var(--felt-soft)}
+.glog{display:block;font-size:.8rem;color:var(--muted);min-height:1.2em;word-break:break-word}
+.grow-row input{width:88px;text-align:right;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--surface);font:600 1.05rem "Barlow Condensed",sans-serif;-moz-appearance:textfield}
+.pad{position:sticky;bottom:0;background:var(--surface);padding:10px 0 4px;border-top:1px solid var(--line);margin-top:12px}
+.padfor{font-size:.9rem;color:var(--muted);margin:0 0 6px}
+.padballs{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;justify-items:center}
+.padball{background:none;border:0;padding:2px;cursor:pointer;border-radius:50%}
+.padball:active{transform:scale(.9)}
+.padball .ball{--s:34px}
+.padball{display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--muted)}
+.padball small{font:600 .8rem "Barlow Condensed",sans-serif}
+.livebar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#26302B;color:#F3F1E7;border-radius:8px;padding:10px 14px;margin:10px 0;border:3px solid var(--wood)}
+.livebar a{color:#F6E27F}
+a.btn{text-decoration:none;display:inline-block}
+#gFoul[aria-pressed="true"]{background:var(--neg);border-color:var(--neg);color:#fff}
+.gsub{opacity:.85;font-size:.9rem}
+.lbl{font-weight:600;margin:12px 0 6px}
+@media (max-width:420px){.padball .ball{--s:30px}}
 </style>
 </head>
 <body>
@@ -255,11 +308,11 @@ footer{color:var(--muted);font-size:.85rem;padding:4px 0 30px}
       <span class="pocket bl"></span><span class="pocket bm"></span><span class="pocket br"></span>
       <div>
         <h1>League Table</h1>
-        <p>Enter each player’s score for the match day. Points and standings are racked up for you and saved online, so your league is on every device.</p>
+        <p>Log every game on the night. Points, standings and who pays the table are racked up for you and saved online.</p>
         <button class="gbtn" id="signInBtn" type="button">
-      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.7 7.1-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>
-      Sign in with Google
-    </button>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.7 7.1-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>
+          Sign in with Google
+        </button>
       </div>
       <div class="rack" id="rack" aria-hidden="true"></div>
     </div>
@@ -285,6 +338,7 @@ footer{color:var(--muted);font-size:.85rem;padding:4px 0 30px}
       <button role="tab" data-tab="table" aria-selected="true">Table</button>
       <button role="tab" data-tab="matchdays" aria-selected="false">Match days</button>
       <button role="tab" data-tab="form" aria-selected="false">Form</button>
+      <button role="tab" data-tab="payments" aria-selected="false">Who pays</button>
       <button role="tab" data-tab="sheet" aria-selected="false">Score sheet</button>
       <button role="tab" data-tab="settings" aria-selected="false">Settings</button>
     </nav>
@@ -297,7 +351,7 @@ footer{color:var(--muted);font-size:.85rem;padding:4px 0 30px}
 
   <section id="noLeague" class="panel" hidden>
     <h2>No leagues yet</h2>
-    <p class="hint" style="margin-top:8px">Create a league, then add players and match day scores.</p>
+    <p class="hint" style="margin-top:8px">Create a league, add players, then log the games on each match day.</p>
     <div class="actions">
       <button class="btn primary" id="createFirst" type="button">Create a league</button>
       <button class="btn" id="importLocal2" type="button" hidden>Bring in leagues saved in this browser</button>
@@ -306,6 +360,7 @@ footer{color:var(--muted);font-size:.85rem;padding:4px 0 30px}
 
   <div id="leagueMain" hidden>
     <section class="panel" data-panel="table">
+      <div class="cards" id="cards"></div>
       <div class="panel-head">
         <h2 id="tableTitle">Standings</h2>
         <div class="actions">
@@ -332,13 +387,21 @@ footer{color:var(--muted);font-size:.85rem;padding:4px 0 30px}
       <div class="panel-head">
         <h2>Form</h2>
         <div class="seg" id="formMode" role="group" aria-label="What to show">
-          <button type="button" data-mode="points">Points earned</button>
-          <button type="button" data-mode="rank">Match day rank</button>
+          <button type="button" data-mode="points">League points</button>
+          <button type="button" data-mode="rank">Night rank</button>
           <button type="button" data-mode="position">Table position</button>
         </div>
       </div>
       <p class="hint" id="formHint"></p>
       <div class="scroll"><table id="formGrid" class="fg"></table></div>
+    </section>
+
+    <section class="panel" data-panel="payments" hidden>
+      <div class="panel-head"><h2>Who pays</h2></div>
+      <p class="hint" id="feeNote"></p>
+      <div class="scroll"><table id="payTable" class="std"></table></div>
+      <div class="sect"><h4>Balance per player</h4></div>
+      <div class="scroll"><table id="payPlayers" class="std"></table></div>
     </section>
 
     <section class="panel" data-panel="sheet" hidden>
@@ -350,7 +413,7 @@ footer{color:var(--muted);font-size:.85rem;padding:4px 0 30px}
           <button class="btn primary" id="addMdBtn2" type="button">Add match day</button>
         </div>
       </div>
-      <p class="hint" id="sheetHint">Type each player’s game score. Leave a cell empty if they didn’t play. The small number is the league points earned. Press Enter to move to the next player. Changes save online automatically.</p>
+      <p class="hint">Each player’s total points per match day, added up from all their games. The small number is the league points earned. Open a match day to add or change games.</p>
       <div class="scroll"><table id="grid" class="grid"></table></div>
     </section>
 
@@ -358,12 +421,30 @@ footer{color:var(--muted);font-size:.85rem;padding:4px 0 30px}
       <div class="panel-head"><h2>League settings</h2></div>
       <div class="settings">
         <fieldset id="rulesBox">
-          <legend>Points for the top score</legend>
-          <label><input type="radio" name="basis" value="played"> <span>Number of players who played that match day</span></label>
+          <legend>League points for the night’s top total</legend>
+          <label><input type="radio" name="basis" value="played"> <span>Number of players who played that night</span></label>
           <label><input type="radio" name="basis" value="all"> <span>Number of players in the league</span></label>
-          <legend style="margin-top:10px">When scores are tied</legend>
+          <legend style="margin-top:10px">When night totals are tied</legend>
           <label><input type="radio" name="ties" value="top"> <span>Tied players all get the higher points</span></label>
           <label><input type="radio" name="ties" value="average"> <span>Tied players share the average (can give half points)</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>Table fee</legend>
+          <p class="hint" style="margin:4px 0 10px">Last place on a match day pays this for every game at the next gameweek.</p>
+          <div class="actions">
+            <label for="feeInput">Per game</label>
+            <input id="feeInput" class="field" type="number" min="0" step="any" inputmode="decimal" style="width:100px">
+            <label for="curInput" class="sr">Currency</label>
+            <input id="curInput" class="field" style="width:80px" placeholder="/=">
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Champions</legend>
+          <ul class="people" id="champList"></ul>
+          <div class="actions" id="champActions">
+            <button class="btn primary" id="crownBtn" type="button">Crown champion</button>
+            <button class="btn" id="newSeasonBtn" type="button">Start new season</button>
+          </div>
         </fieldset>
         <fieldset>
           <legend>Who can edit</legend>
@@ -386,12 +467,12 @@ footer{color:var(--muted);font-size:.85rem;padding:4px 0 30px}
         </fieldset>
         <fieldset id="dangerBox">
           <legend>Delete</legend>
-          <p class="hint" style="margin:4px 0 10px">Deletes the league with all its players and scores for everyone.</p>
+          <p class="hint" style="margin:4px 0 10px">Deletes the league with all its players and games for everyone.</p>
           <button class="btn danger" id="deleteLeague" type="button">Delete league</button>
         </fieldset>
       </div>
     </section>
-    <footer>Each match day, the top score earns points equal to the number of players, the next one less, down to 1. Table order: points, then match day wins, then total score.</footer>
+    <footer>Each game: players earn points for the balls they pot. Each night: totals are ranked, the top total earns league points equal to the number of players, down to 1 for the lowest. The night’s last place pays the table for the next gameweek.</footer>
   </div>
 </main>
 </div>
@@ -399,23 +480,52 @@ footer{color:var(--muted);font-size:.85rem;padding:4px 0 30px}
 <dialog id="mdDialog" aria-labelledby="mdDialogTitle">
   <div class="dhead"><h2 id="mdDialogTitle">Match day</h2></div>
   <div class="dbody">
-  <div class="formrow">
-    <label>Name <input id="mdName" class="field" autocomplete="off"></label>
-    <label>Date <input id="mdDate" class="field" type="date"></label>
+    <div class="formrow">
+      <label>Name <input id="mdName" class="field" autocomplete="off"></label>
+      <label>Date <input id="mdDate" class="field" type="date"></label>
+    </div>
+    <div class="actions" style="justify-content:flex-end">
+      <button class="btn" id="mdCancel" type="button">Cancel</button>
+      <button class="btn primary" id="mdSave" type="button">Save match day</button>
+    </div>
   </div>
-  <p class="hint" style="margin:0">Scores. Leave empty if the player didn’t play.</p>
-  <div class="scorelist" id="mdScores"></div>
-  <div class="actions" style="margin-top:14px;justify-content:flex-end">
-    <button class="btn" id="mdCancel" type="button">Cancel</button>
-    <button class="btn primary" id="mdSave" type="button">Save match day</button>
-  </div>
+</dialog>
+
+<dialog id="gameDialog" aria-labelledby="gameTitle">
+  <div class="dhead"><h2 id="gameTitle">Game</h2><span class="gsub" id="gameSub"></span></div>
+  <div class="dbody">
+    <p class="lbl" style="margin-top:0">Game</p>
+    <div class="seg" id="gType" role="group" aria-label="Game type">
+      <button type="button" data-gtype="19">19 game</button>
+      <button type="button" data-gtype="21">21 game</button>
+      <button type="button" data-gtype="any">Ball numbers</button>
+    </div>
+    <p class="lbl">Who’s playing</p>
+    <div class="chips" id="gPick"></div>
+    <p class="lbl">Points</p>
+    <p class="hint" style="margin:0">Type a total, or pick a player and tap the balls they potted. The small number under each ball is its points. Turn on Foul before tapping to take points off.</p>
+    <div id="gRows"></div>
+    <div class="pad">
+      <p class="padfor" id="padFor"></p>
+      <div class="padballs" id="padBalls"></div>
+      <div class="actions" style="margin-top:8px;justify-content:space-between">
+        <div class="actions">
+          <button class="btn small" id="gFoul" type="button" aria-pressed="false">Foul (−)</button>
+          <button class="btn small" id="gUndo" type="button">Undo tap</button>
+        </div>
+        <div class="actions">
+          <button class="btn" id="gCancel" type="button">Cancel</button>
+          <button class="btn primary" id="gSave" type="button">Save game</button>
+        </div>
+      </div>
+    </div>
   </div>
 </dialog>
 
 <dialog id="pasteDialog" aria-labelledby="pasteTitle">
   <div class="dhead"><h2 id="pasteTitle">Paste from Excel</h2></div>
   <div class="dbody">
-  <p class="hint">Copy your range from Excel with the header row (m1, m2…) and player rows. Empty columns are ignored. This replaces the players and scores in this league.</p>
+  <p class="hint">Copy your range from Excel with the header row (m1, m2…) and player rows. Each column becomes a match day with one game. Empty columns are ignored. This replaces the players and games in this league.</p>
   <label class="sr" for="pasteArea">Pasted data</label>
   <textarea id="pasteArea" placeholder="	m1	m2	m3&#10;Player 1	100	93	71&#10;Player 2	20	26	-2"></textarea>
   <div class="actions" style="margin-top:12px;justify-content:flex-end">

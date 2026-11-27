@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2A1710">
+<title>Chalkboard</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎱</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@400;700&family=Patrick+Hand&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --wall:#1B1410; --wood-hi:#7A4126; --wood:#5A2E1B; --wood-lo:#3A1C10;
+  --slate:#26302B; --slate-hi:#33413A;
+  --chalk:#F3F1E7; --dim:rgba(243,241,231,.6); --faint:rgba(243,241,231,.18);
+  --yellow:#F6E27F; --pink:#F4A6B8; --blue:#A7D8F5; --green:#B9E4A6;
+  color-scheme:dark;
+  box-sizing:border-box;
+}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{background:var(--wall);color:var(--chalk);font:400 20px/1.35 "Patrick Hand","Comic Sans MS",cursive;
+  padding:max(10px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:2px dashed var(--yellow);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* The board */
+.frame{max-width:1200px;margin:0 auto;border-radius:14px;padding:16px;
+  background:linear-gradient(135deg,var(--wood-hi),var(--wood) 40%,var(--wood-lo));box-shadow:0 14px 40px rgba(0,0,0,.6)}
+.board{position:relative;min-height:calc(100vh - 60px);border-radius:6px;padding:18px 22px 28px;overflow:hidden;
+  background:
+    radial-gradient(ellipse 40% 30% at 20% 25%,rgba(255,255,255,.06),transparent 70%),
+    radial-gradient(ellipse 35% 25% at 75% 70%,rgba(255,255,255,.05),transparent 70%),
+    radial-gradient(ellipse 50% 20% at 60% 15%,rgba(255,255,255,.035),transparent 70%),
+    radial-gradient(ellipse at 50% 50%,var(--slate-hi),var(--slate) 70%);
+  box-shadow:inset 0 0 40px rgba(0,0,0,.55)}
+.board::after{content:"";position:absolute;left:12%;right:12%;bottom:-6px;height:14px;border-radius:4px;
+  background:linear-gradient(var(--wood-hi),var(--wood-lo));box-shadow:0 -2px 4px rgba(0,0,0,.4)}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-bottom:2px dashed var(--faint);padding-bottom:10px;margin-bottom:16px}
+.top a{color:var(--blue);text-decoration:none}
+.top a:hover{text-decoration:underline}
+h1,h2,h3{font-family:"Cabin Sketch","Patrick Hand",cursive;font-weight:700;margin:0;line-height:1.05}
+h1{font-size:clamp(1.6rem,4vw,2.4rem)}
+h2{font-size:clamp(1.8rem,5vw,3rem)}
+h3{font-size:1.5rem;color:var(--yellow)}
+.muted{color:var(--dim)}
+
+/* Chalk buttons */
+.cbtn{background:transparent;border:2px solid var(--chalk);border-radius:12px 9px 13px 8px;padding:8px 16px;cursor:pointer;color:var(--chalk);font-size:1.1rem}
+.cbtn:hover{background:rgba(255,255,255,.07)}
+.cbtn.big{font-size:1.45rem;padding:10px 22px}
+.cbtn.go{border-color:var(--green);color:var(--green)}
+.cbtn.warn{border-color:var(--pink);color:var(--pink)}
+.cbtn.hi{border-color:var(--yellow);color:var(--yellow)}
+.cbtn[aria-pressed="true"]{background:var(--chalk);color:var(--slate)}
+.cbtn.warn[aria-pressed="true"]{background:var(--pink);color:var(--slate)}
+.cbtn:disabled{opacity:.35;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+select.chalk{background:transparent;border:2px solid var(--faint);border-radius:8px;padding:6px 10px;color:var(--chalk);max-width:100%}
+select.chalk option{background:#2A3330;color:var(--chalk)}
+
+/* Balls */
+.ball{--s:46px;width:var(--s);height:var(--s);border-radius:50%;display:inline-grid;place-items:center;flex:none;
+  box-shadow:inset -3px -4px 6px rgba(0,0,0,.35),0 2px 3px rgba(0,0,0,.4)}
+.ball.solid{background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.65) 0 8%,transparent 24%),var(--c)}
+.ball.stripe{background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.65) 0 8%,transparent 24%),linear-gradient(#FBF8F0 0 25%,var(--c) 25% 75%,#FBF8F0 75%)}
+.ball.cue{background:radial-gradient(circle at 32% 28%,#fff 0 14%,#F4F1EA 34%,#CFC8B8 100%)}
+.ball>span{width:56%;height:56%;border-radius:50%;background:#FBF8F0;color:#1A1A1A;display:grid;place-items:center;font:700 calc(var(--s)*.36)/1 "Barlow Condensed",sans-serif}
+.ball.cue>span{background:transparent}
+.ball.lg{--s:72px}
+
+/* Setup */
+.setup{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+.block{margin-bottom:22px}
+.block>.lbl{display:block;font-family:"Cabin Sketch",cursive;font-size:1.35rem;color:var(--yellow);margin-bottom:8px}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.type{text-align:left;background:transparent;border:2px solid var(--faint);border-radius:14px 10px 15px 9px;padding:12px 14px;cursor:pointer;color:var(--chalk)}
+.type strong{display:block;font:700 2.2rem/1 "Cabin Sketch",cursive}
+.type span{font-size:.95rem;color:var(--dim)}
+.type[aria-pressed="true"]{border-color:var(--yellow);box-shadow:0 0 0 2px var(--yellow) inset}
+.type[aria-pressed="true"] strong{color:var(--yellow)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:transparent;border:2px dashed var(--faint);border-radius:999px;padding:4px 14px;cursor:pointer;color:var(--dim)}
+.chip[aria-pressed="true"]{border-style:solid;border-color:var(--chalk);color:var(--chalk)}
+.order{list-style:none;margin:0 0 10px;padding:0;counter-reset:o}
+.order li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px dashed var(--faint);counter-increment:o}
+.order li::before{content:counter(o) ".";font-family:"Cabin Sketch",cursive;font-size:1.4rem;color:var(--yellow);width:2rem}
+.order li .nm{flex:1;font-size:1.3rem}
+.order li small{color:var(--dim)}
+.mv{background:transparent;border:1px solid var(--faint);border-radius:6px;color:var(--chalk);cursor:pointer;width:34px;height:30px}
+.mv:disabled{opacity:.25}
+.note{border:2px dashed var(--faint);border-radius:12px;padding:10px 14px;color:var(--dim);font-size:1rem}
+.lastgame{border-left:3px solid var(--green);padding:6px 12px;margin-bottom:18px}
+
+/* Play */
+.play{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:26px}
+.head2{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.players{list-style:none;margin:0;padding:0}
+.pl{display:grid;grid-template-columns:2.2rem 1fr auto;align-items:center;gap:6px;padding:8px 6px;border-bottom:2px dashed var(--faint)}
+.pl .arrow{font:700 1.8rem/1 "Cabin Sketch",cursive;color:transparent}
+.pl.turn .arrow{color:var(--yellow)}
+.pl .nm{font-size:1.55rem;line-height:1.1}
+.pl .nm small{display:block;font-size:.9rem;color:var(--dim)}
+.pl .sc{font:700 clamp(2.2rem,6vw,3.4rem)/1 "Cabin Sketch",cursive;text-align:right;min-width:3ch}
+.pl.turn{background:rgba(246,226,127,.08);border-radius:10px}
+.pl.turn .nm{color:var(--yellow)}
+.pl.lead .sc{color:var(--green)}
+.pl.out .nm,.pl.out .sc{text-decoration:line-through;text-decoration-thickness:3px;opacity:.5}
+.neg{color:var(--pink)}
+.onball{display:flex;align-items:center;gap:16px;margin-bottom:10px}
+.onball .v{font:700 2.6rem/1 "Cabin Sketch",cursive;color:var(--yellow)}
+.stat{display:flex;gap:18px;flex-wrap:wrap;color:var(--dim);margin-bottom:12px}
+.stat b{color:var(--chalk);font-family:"Cabin Sketch",cursive;font-size:1.4rem}
+.rack{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 6px;margin:10px 0 14px}
+.rb{background:transparent;border:0;padding:4px 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--chalk);border-radius:10px;position:relative}
+.rb small{font-size:1rem}
+.rb:hover:not(:disabled){background:rgba(255,255,255,.06)}
+.rb.on .ball{box-shadow:0 0 0 3px var(--yellow),inset -3px -4px 6px rgba(0,0,0,.35)}
+.rb.gone{opacity:.18;cursor:default}
+.rb.gone small{text-decoration:line-through}
+.rb:disabled{cursor:default}
+.prompt{font-size:1.3rem;min-height:1.8em;margin:4px 0 10px}
+.prompt b{color:var(--yellow);font-weight:400}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.log{list-style:none;margin:16px 0 0;padding:0;color:var(--dim);font-size:1rem}
+.log li{padding:2px 0}
+.over{position:fixed;inset:0;background:rgba(15,20,17,.82);display:grid;place-items:center;padding:16px;z-index:10}
+.over .card{max-width:520px;width:100%;text-align:center;border:3px solid var(--chalk);border-radius:20px 14px 22px 12px;padding:26px 22px;
+  background:radial-gradient(ellipse at 50% 40%,var(--slate-hi),var(--slate))}
+.over h2{color:var(--yellow);font-size:clamp(2.4rem,8vw,3.6rem);margin-bottom:8px}
+.over table{margin:12px auto 18px;border-collapse:collapse;font-size:1.3rem}
+.over td{padding:3px 12px}
+.over td:last-child{text-align:right;font-family:"Cabin Sketch",cursive}
+.center{text-align:center;padding:60px 10px}
+.gbtn{display:inline-flex;align-items:center;gap:10px;background:#FBF8F0;color:#1f1f1f;border:0;border-radius:6px;padding:12px 20px;font:600 1rem system-ui,sans-serif;cursor:pointer;margin-top:18px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--chalk);color:var(--slate);padding:8px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.toast.show{opacity:1}
+@media (max-width:820px){
+  body{font-size:18px}
+  .frame{padding:8px;border-radius:10px}
+  .board{padding:12px 12px 24px}
+  .setup,.play{grid-template-columns:1fr}
+  .ball{--s:40px}
+  .types{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="frame"><div class="board">
+  <div class="top">
+    <h1 id="title">Chalkboard</h1>
+    <div class="row"><a id="backLink" href="index.html">Back to league table</a><span class="muted" id="who"></span></div>
+  </div>
+  <div id="view"><p class="center muted">Loading…</p></div>
+</div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="chalk.js"></script>
+</body>
+</html>
