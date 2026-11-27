@@ -1,10 +1,10 @@
 // Paste your Firebase web app config here.
 // Firebase console → Project settings → General → Your apps → Web app → SDK setup and configuration → Config
 export const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "your-project-id.firebaseapp.com",
-  projectId: "your-project-id",
-  storageBucket: "your-project-id.appspot.com",
-  messagingSenderId: "000000000000",
-  appId: "1:000000000000:web:0000000000000000"
+  apiKey: "AIzaSyC7Fkgbj5VGMJhheapZjtLh202IAYm5sQ8",
+  authDomain: "pool-table-72cd3.firebaseapp.com",
+  projectId: "pool-table-72cd3",
+  storageBucket: "pool-table-72cd3.firebasestorage.app",
+  messagingSenderId: "810547365885",
+  appId: "1:810547365885:web:6cd71286ddff890ffdfb94"
 };
