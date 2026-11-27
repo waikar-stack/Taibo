@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /leagues/{leagueId} {
+      function signedIn() { return request.auth != null; }
+      function isOwner() { return signedIn() && resource.data.ownerUid == request.auth.uid; }
+      function isEditor() {
+        return signedIn() && request.auth.token.email != null
+          && request.auth.token.email.lower() in resource.data.editors;
+      }
+
+      // Anyone signed in with Google can view every league
+      allow read: if signedIn();
+
+      // Anyone signed in can create a league they own
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.editors is list;
+
+      // Owner can change anything except ownership; editors can't change the editor list
+      allow update: if request.resource.data.ownerUid == resource.data.ownerUid
+        && (isOwner() || (isEditor() && request.resource.data.editors == resource.data.editors));
+
+      // Only the owner can delete
+      allow delete: if isOwner();
+    }
+  }
+}
