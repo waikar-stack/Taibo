@@ -266,6 +266,7 @@ footer{color:var(--muted);font-size:.85rem;padding:4px 0 30px}
 .gs.l b{background:#111;color:#fff}
 .bill{border-left:4px solid var(--ink);background:var(--bg);padding:10px 14px;border-radius:0 8px 8px 0;margin-top:10px}
 .bill+.bill{margin-top:8px}
+.bill.gcount{border-left-color:var(--felt);display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .paid{display:inline-flex;gap:6px;align-items:center;cursor:pointer;white-space:nowrap}
 .paid input{accent-color:var(--felt);width:18px;height:18px}
 .tag{display:inline-block;font-size:.75rem;padding:0 7px;border-radius:999px;background:#111;color:#fff;vertical-align:middle;margin-left:4px}
@@ -483,6 +484,10 @@ a.btn{text-decoration:none;display:inline-block}
     <div class="formrow">
       <label>Name <input id="mdName" class="field" autocomplete="off"></label>
       <label>Date <input id="mdDate" class="field" type="date"></label>
+    </div>
+    <div class="formrow">
+      <label>Games played <input id="mdGames" class="field" type="number" min="0" step="1" inputmode="numeric" placeholder="Count logged games"></label>
+      <p class="hint" style="margin:0;align-self:end;font-size:.9rem">Used for the table bill. Leave empty to count the games you log.</p>
     </div>
     <div class="actions" style="justify-content:flex-end">
       <button class="btn" id="mdCancel" type="button">Cancel</button>

@@ -180,11 +180,14 @@ function nightLoser(L, md, players) {
   const gw = Math.min(...c.map(p => st[p.id].gameWins));
   return c.filter(p => st[p.id].gameWins === gw);
 }
+// Games on a match day for the table bill: the number typed in, or else the games logged.
+const gamesPlayed = (L, md) => isNum(md.gameCount) ? md.gameCount : gamesOf(L, md).length;
 function payments(L, ps) {
-  const ms = matchdaysOf(L).filter(m => gamesOf(L, m).length), fee = settingsOf(L).fee;
-  return ms.map((md, i) => {
-    const next = ms[i + 1] || null, payers = nightLoser(L, md, ps);
-    const games = next ? gamesOf(L, next).length : null;
+  const all = matchdaysOf(L), fee = settingsOf(L).fee;
+  return all.filter(m => gamesOf(L, m).length).map(md => {
+    const next = all[all.indexOf(all.find(m => m.id === md.id)) + 1] || null, payers = nightLoser(L, md, ps);
+    const n = next ? gamesPlayed(L, next) : 0;
+    const games = next && (n > 0 || isNum(next.gameCount)) ? n : null;
     const amount = games == null ? null : games * fee;
     return { from: md, to: next, payers, games, amount, share: amount == null || !payers.length ? null : amount / payers.length, paid: !!md.billPaid };
   });
@@ -298,7 +301,7 @@ function renderMatchdays() {
   }
   if (!selectedMd || !ms.find(m => m.id === selectedMd)) selectedMd = ms[ms.length - 1].id;
   list.innerHTML = ms.map(m => `<button class="mditem" type="button" data-md="${m.id}" aria-pressed="${m.id === selectedMd}">
-      <strong>${esc(m.label || 'Match day')}</strong><span>${m.date ? shortDate(m.date) : 'No date'}, ${plural(gamesOf(L, m).length, 'game')}</span></button>`).join('');
+      <strong>${esc(m.label || 'Match day')}</strong><span>${m.date ? shortDate(m.date) : 'No date'}, ${plural(gamesPlayed(L, m), 'game')}</span></button>`).join('');
 
   const md = ms.find(m => m.id === selectedMd), games = gamesOf(L, md), ids = new Set(ps.map(p => p.id));
   const { pts, ranks, winners, stats } = matchdayPoints(L, md, ps);
@@ -332,15 +335,20 @@ function renderMatchdays() {
 
   const pay = payments(L, ps), mine = pay.find(x => x.from.id === md.id), prev = pay.find(x => x.to && x.to.id === md.id);
   const fee = settingsOf(L).fee;
-  let bills = '';
-  if (prev && prev.payers.length) bills += `<div class="bill"><strong>Tonight’s table:</strong> ${plural(prev.games, 'game')} × ${money(L, fee)} = ${money(L, prev.amount)},
+  const logged = games.length;
+  let bills = `<div class="bill gcount"><label for="gcount"><strong>Games played tonight</strong></label>
+    <input id="gcount" class="field" type="number" min="0" step="1" inputmode="numeric" data-gcount="${md.id}"
+      value="${isNum(md.gameCount) ? md.gameCount : ''}" placeholder="${logged}" style="width:90px;margin:0 8px"${ed ? '' : ' disabled'}>
+    <span class="muted">${isNum(md.gameCount) ? (md.gameCount !== logged ? `${plural(logged, 'game')} logged with scores. The bill uses ${md.gameCount}.` : 'Matches the games logged.')
+      : `Counting the ${plural(logged, 'game')} logged. Type a number if more games were played.`}</span></div>`;
+  if (prev && prev.payers.length && prev.games != null) bills += `<div class="bill"><strong>Tonight’s table:</strong> ${plural(prev.games, 'game')} × ${money(L, fee)} = ${money(L, prev.amount)},
     paid by ${names(prev.payers)} (last on ${esc(prev.from.label)}).
     <label class="paid" style="margin-left:8px"><input type="checkbox" data-paid="${prev.from.id}"${prev.paid ? ' checked' : ''}${ed ? '' : ' disabled'}> Paid</label></div>`;
   if (mine && mine.payers.length) bills += `<div class="bill"><strong>${names(mine.payers)}</strong> finished last and pays the table at the next gameweek
-    (${money(L, fee)} per game${mine.to ? `: ${plural(mine.games, 'game')} = ${money(L, mine.amount)}` : ''}).</div>`;
+    (${money(L, fee)} per game${mine.games != null ? `: ${plural(mine.games, 'game')} at ${esc(mine.to.label)} = ${money(L, mine.amount)}` : ''}).</div>`;
 
   det.innerHTML = `<div class="detail-head"><div><h3>${esc(md.label)}</h3><span class="muted">${longDate(md.date)}</span></div>
-    ${ed ? `<div class="actions"><button class="btn small" type="button" data-edit-md="${md.id}">Edit name or date</button>
+    ${ed ? `<div class="actions"><button class="btn small" type="button" data-edit-md="${md.id}">Edit details</button>
       <button class="btn small danger" type="button" data-del-md="${md.id}">Delete match day</button></div>` : ''}</div>
     ${bills}${here}${gamesHtml}${results}`;
 }
@@ -506,16 +514,20 @@ function openMdDialog(mid) {
   const md = mid ? L.matchdays[mid] : { label: 'GW' + (matchdaysOf(L).length + 1), date: today() };
   $('#mdDialogTitle').textContent = mid ? 'Edit match day' : 'Add match day';
   $('#mdName').value = md.label || ''; $('#mdDate').value = md.date || '';
+  $('#mdGames').value = isNum(md.gameCount) ? md.gameCount : '';
   $('#mdDialog').showModal(); $('#mdName').focus();
 }
 function saveMdDialog() {
   const L = cur(), label = $('#mdName').value.trim() || 'Match day', date = $('#mdDate').value || '';
-  if (editingMd) { queue(`matchdays.${editingMd}.label`, label); queue(`matchdays.${editingMd}.date`, date); }
+  const gRaw = $('#mdGames').value.trim(), gN = Number(gRaw);
+  if (gRaw !== '' && (!Number.isInteger(gN) || gN < 0)) { toast('Enter a whole number of games'); return; }
+  if (editingMd) { queue(`matchdays.${editingMd}.label`, label); queue(`matchdays.${editingMd}.date`, date); queue(`matchdays.${editingMd}.gameCount`, gRaw === '' ? DEL : gN); }
   else {
     const ms = matchdaysOf(L), ps = playersOf(L), last = ms[ms.length - 1];
     const present = last && last.present ? last.present.filter(id => L.players[id]) : ps.map(p => p.id);
     const id = uid(), order = Math.max(0, ...ms.map(m => (m.order ?? 0) + 1));
-    queue(`matchdays.${id}`, { label, date, order, present, games: {} });
+    const md = { label, date, order, present, games: {} }; if (gRaw !== '') md.gameCount = gN;
+    queue(`matchdays.${id}`, md);
     selectedMd = id; tab = 'matchdays';
   }
   flushNow(); $('#mdDialog').close(); renderAll(); toast(editingMd ? 'Match day updated' : 'Match day added. Now add the games.');
@@ -732,6 +744,13 @@ function bindEvents() {
   });
   document.addEventListener('change', e => {
     const el = e.target;
+    if (el.dataset && el.dataset.gcount) {
+      const raw = el.value.trim(), n = Number(raw);
+      if (raw !== '' && (!Number.isInteger(n) || n < 0)) { toast('Enter a whole number of games'); return; }
+      queue(`matchdays.${el.dataset.gcount}.gameCount`, raw === '' ? DEL : n); flushNow(); renderAll();
+      toast(raw === '' ? 'Counting logged games' : `${plural(n, 'game')} saved for the table bill`);
+      return;
+    }
     if (el.dataset && el.dataset.paid) {
       queue(`matchdays.${el.dataset.paid}.billPaid`, el.checked); flushNow(); renderAll(); toast(el.checked ? 'Marked as paid' : 'Marked as not paid');
     }
