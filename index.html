@@ -4,31 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>League Table</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏆</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎱</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#F3F5F0; --surface:#FFFFFF; --ink:#18222E; --muted:#5D6B66; --line:#D9E0D8;
-  --pitch:#1F5E3B; --on-pitch:#FFFFFF; --pitch-soft:#E3EEE6;
-  --gold:#9A6F00; --gold-soft:#FBF1D6; --neg:#B23A3A; --up:#1F7A45; --down:#B23A3A;
-  --stripe-a:#1F5E3B; --stripe-b:#236843;
+  --bg:#EFE8DC; --surface:#FFFDF8; --ink:#1E1A16; --muted:#6B6158; --line:#E3D9C8;
+  --felt:#0F6B45; --felt-hi:#178A5A; --felt-lo:#0A4C31; --on-felt:#FFFFFF; --felt-soft:#E1EEE6;
+  --wood-hi:#7A4126; --wood:#5A2E1B; --wood-lo:#3A1C10; --sight:#EDE3C8;
+  --chalk:#2F78AC; --chalk-soft:#E0ECF5;
+  --gold:#8F6700; --gold-soft:#FBF0CF; --yellow:#F2B705;
+  --neg:#B23A3A; --up:#1F7A45; --down:#B23A3A;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --bg:#0F1A15; --surface:#16241D; --ink:#E8EEE9; --muted:#9AAAA2; --line:#2A3B33;
-    --pitch:#5CC08A; --on-pitch:#0F1A15; --pitch-soft:#1D3428;
-    --gold:#E3B341; --gold-soft:#3A3018; --neg:#F08A8A; --up:#6FD49B; --down:#F08A8A;
-    --stripe-a:#143D27; --stripe-b:#18472E; color-scheme:dark;
+    --bg:#15110E; --surface:#201A16; --ink:#F1EADF; --muted:#A79B8E; --line:#372D26;
+    --felt-soft:#18322A; --chalk:#7DB8E2; --chalk-soft:#1D2D3A;
+    --gold:#F2B705; --gold-soft:#3A2F12; --neg:#F08A8A; --up:#6FD49B; --down:#F08A8A;
+    color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0F1A15; --surface:#16241D; --ink:#E8EEE9; --muted:#9AAAA2; --line:#2A3B33;
-  --pitch:#5CC08A; --on-pitch:#0F1A15; --pitch-soft:#1D3428;
-  --gold:#E3B341; --gold-soft:#3A3018; --neg:#F08A8A; --up:#6FD49B; --down:#F08A8A;
-  --stripe-a:#143D27; --stripe-b:#18472E; color-scheme:dark;
+  --bg:#15110E; --surface:#201A16; --ink:#F1EADF; --muted:#A79B8E; --line:#372D26;
+  --felt-soft:#18322A; --chalk:#7DB8E2; --chalk-soft:#1D2D3A;
+  --gold:#F2B705; --gold-soft:#3A2F12; --neg:#F08A8A; --up:#6FD49B; --down:#F08A8A;
+  color-scheme:dark;
 }
 :root{box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom,0px)}
 *,*::before,*::after{box-sizing:inherit}
@@ -37,37 +39,58 @@ html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:400 16px/1.5 "Barlow",system-ui,-apple-system,"Segoe UI",sans-serif}
 .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
 h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;margin:0;line-height:1.1}
-h2{font-weight:600;font-size:1.6rem} h3{font-weight:600;font-size:1.3rem}
+h2{font-weight:600;font-size:1.65rem} h3{font-weight:600;font-size:1.35rem}
 button,select,input{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--pitch);outline-offset:2px}
+:focus-visible{outline:2px solid var(--chalk);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
-.top{background:repeating-linear-gradient(90deg,var(--stripe-a) 0 64px,var(--stripe-b) 64px 128px);color:#fff;padding:calc(16px + env(safe-area-inset-top,0px)) 0 0}
+/* Wooden rail with diamond sights */
+.rail{
+  height:16px;
+  background:
+    radial-gradient(circle,var(--sight) 0 2.5px,transparent 3.5px) center/12.5% 100% repeat-x,
+    linear-gradient(var(--wood-hi),var(--wood) 45%,var(--wood-lo));
+  box-shadow:0 2px 4px rgba(0,0,0,.25);
+}
+.rail.top-rail{padding-top:env(safe-area-inset-top,0px);height:calc(16px + env(safe-area-inset-top,0px));background-origin:content-box}
+
+/* Felt header */
+.top{
+  background:
+    radial-gradient(ellipse 80% 120% at 50% 40%,var(--felt-hi) 0%,var(--felt) 55%,var(--felt-lo) 100%);
+  color:#fff;padding:16px 0 0;box-shadow:inset 0 6px 10px rgba(0,0,0,.25),inset 0 -6px 10px rgba(0,0,0,.2);
+}
 .top :focus-visible{outline-color:#fff}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bar .grow{flex:1}
-.hbtn,.bar select{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:6px;padding:7px 12px;cursor:pointer}
+.hbtn,.bar select{background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:6px;padding:7px 12px;cursor:pointer}
 .bar select{max-width:260px}
-.bar select option,.bar select optgroup{color:#18222E;background:#fff}
-.hbtn:hover,.bar select:hover{background:rgba(255,255,255,.22)}
+.bar select option,.bar select optgroup{color:#1E1A16;background:#fff}
+.hbtn:hover,.bar select:hover{background:rgba(0,0,0,.3)}
 .user{display:flex;align-items:center;gap:8px;font-size:.9rem}
 .user img{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.6)}
-.league-name{display:block;width:100%;margin:16px 0 2px;padding:0 0 4px;background:transparent;border:0;border-bottom:2px solid transparent;color:#fff;font:700 clamp(2.2rem,7vw,3.8rem)/1 "Barlow Condensed","Arial Narrow",sans-serif}
+.league-name{
+  display:block;width:100%;margin:18px 0 2px;padding:0 0 6px;background:transparent;border:0;border-bottom:2px solid transparent;color:#FBF8F0;
+  font:400 clamp(2.1rem,6.5vw,3.6rem)/1.05 "Alfa Slab One",Rockwell,Georgia,serif;letter-spacing:.01em;
+  text-shadow:0 2px 0 rgba(0,0,0,.25);
+}
 .league-name:not([readonly]):hover{border-bottom-color:rgba(255,255,255,.3)}
 .league-name:focus{outline:none;border-bottom-color:#fff}
 .sub{margin:6px 0 0;opacity:.92;max-width:75ch;font-size:.95rem}
-.status{display:inline-block;margin-left:6px;padding:0 8px;border-radius:10px;background:rgba(255,255,255,.16);font-size:.8rem}
-.tabs{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
-.tabs button{background:transparent;border:0;color:#fff;padding:10px 16px;border-radius:8px 8px 0 0;cursor:pointer;font:600 1.1rem "Barlow Condensed",sans-serif;white-space:nowrap;opacity:.85}
-.tabs button:hover{opacity:1;background:rgba(255,255,255,.1)}
-.tabs button[aria-selected="true"]{background:var(--bg);color:var(--ink);opacity:1}
+.status{display:inline-block;margin-left:6px;padding:0 8px;border-radius:10px;background:rgba(0,0,0,.22);font-size:.8rem}
+.tabs{display:flex;gap:6px;margin-top:18px;padding-bottom:12px;overflow-x:auto}
+.tabs button{background:transparent;border:1px solid transparent;color:#fff;padding:7px 16px;border-radius:999px;cursor:pointer;font:600 1.1rem "Barlow Condensed",sans-serif;white-space:nowrap;opacity:.85}
+.tabs button:hover{opacity:1;border-color:rgba(255,255,255,.35)}
+.tabs button[aria-selected="true"]{background:#FBF8F0;color:#123B28;opacity:1;box-shadow:inset -2px -3px 4px rgba(0,0,0,.18)}
 
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;margin:20px 0}
+/* Panels */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;margin:22px 0}
 .panel-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
 .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .btn{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 14px;font-weight:500;cursor:pointer;color:var(--ink)}
 .btn:hover{border-color:var(--muted)}
-.btn.primary{background:var(--pitch);border-color:var(--pitch);color:var(--on-pitch)}
+.btn.primary{background:var(--felt);border-color:var(--felt-lo);color:var(--on-felt)}
+.btn.primary:hover{background:var(--felt-hi)}
 .btn.danger{color:var(--neg)}
 .btn.small{padding:4px 10px;font-size:.9rem}
 .field{border:1px solid var(--line);border-radius:6px;padding:7px 10px;background:var(--bg)}
@@ -75,38 +98,54 @@ button,select,input{font:inherit;color:inherit}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .banner{background:var(--gold-soft);border:1px solid var(--gold);border-radius:8px;padding:12px 14px;margin:16px 0}
 
+/* Pool balls */
+.ball{--s:32px;width:var(--s);height:var(--s);border-radius:50%;display:inline-grid;place-items:center;vertical-align:middle;flex:none;
+  box-shadow:inset -3px -4px 6px rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.3)}
+.ball.solid{background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.65) 0 8%,transparent 24%),var(--c)}
+.ball.stripe{background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.65) 0 8%,transparent 24%),linear-gradient(#FBF8F0 0 25%,var(--c) 25% 75%,#FBF8F0 75%)}
+.ball.cue{background:radial-gradient(circle at 32% 28%,#fff 0 14%,#F4F1EA 34%,#CFC8B8 100%)}
+.ball>span{width:56%;height:56%;border-radius:50%;background:#FBF8F0;color:#1A1A1A;display:grid;place-items:center;font:700 calc(var(--s)*.36)/1 "Barlow Condensed",sans-serif}
+.ball.cue>span{background:transparent}
+.ball.sm{--s:26px} .ball.lg{--s:52px}
+
+/* Standings */
 table{border-collapse:collapse;width:100%}
 .std th{font:600 .95rem "Barlow Condensed",sans-serif;color:var(--muted);text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 .std th.l,.std td.l{text-align:left}
-.std td{padding:10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+.std td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
 .std tr:last-child td{border-bottom:0}
-.pos{font:700 1.5rem/1 "Barlow Condensed",sans-serif;width:3.4rem}
-.move{font-size:.75rem;margin-left:4px;vertical-align:middle;font-family:"Barlow",sans-serif}
+.pos{width:4.4rem}
+.move{font-size:.75rem;margin-left:4px;vertical-align:middle}
 .move.up{color:var(--up)} .move.down{color:var(--down)} .move.same{color:var(--muted)}
 .pname{font-weight:600}
-.ptsbig{font:700 1.4rem/1 "Barlow Condensed",sans-serif}
+.ptsbig{font:700 1.45rem/1 "Barlow Condensed",sans-serif}
 .std tr.lead td{background:var(--gold-soft)}
-.std tr.lead .pos{color:var(--gold)}
-.form{display:inline-flex;gap:3px}
-.chip{display:inline-block;min-width:1.8rem;padding:1px 4px;border-radius:4px;background:var(--pitch-soft);font:600 .9rem/1.4 "Barlow Condensed",sans-serif;text-align:center}
-.chip.top{background:var(--gold);color:var(--surface)}
-.chip.dnp{background:transparent;color:var(--muted);border:1px dashed var(--line)}
+.std tr.lead .ptsbig{color:var(--gold)}
+.form{display:inline-flex;gap:4px}
+/* Chalk-cube chips */
+.chip{display:inline-block;min-width:1.8rem;padding:1px 4px;border-radius:3px;background:var(--chalk-soft);color:var(--ink);
+  font:600 .9rem/1.4 "Barlow Condensed",sans-serif;text-align:center;box-shadow:inset 0 -2px 0 rgba(0,0,0,.08)}
+.chip.top{background:var(--yellow);color:#1A1A1A}
+.chip.dnp{background:transparent;color:var(--muted);border:1px dashed var(--line);box-shadow:none}
 .empty{color:var(--muted);text-align:left!important;padding:20px 10px}
 .neg{color:var(--neg)}
 .muted{color:var(--muted)}
 
+/* Match days */
 .split{display:grid;grid-template-columns:240px 1fr;gap:20px}
 .mdlist{display:flex;flex-direction:column;gap:6px;max-height:520px;overflow-y:auto}
 .mditem{text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;color:var(--ink)}
 .mditem strong{display:block;font:600 1.15rem "Barlow Condensed",sans-serif}
 .mditem span{font-size:.85rem;color:var(--muted)}
-.mditem[aria-pressed="true"]{border-color:var(--pitch);background:var(--pitch-soft);box-shadow:inset 3px 0 0 var(--pitch)}
+.mditem[aria-pressed="true"]{background:var(--felt);border-color:var(--felt-lo);color:#fff}
+.mditem[aria-pressed="true"] span{color:rgba(255,255,255,.8)}
 .detail-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:10px}
 
+/* Form */
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
 .seg button{background:var(--surface);border:0;padding:7px 12px;cursor:pointer;color:var(--ink)}
 .seg button+button{border-left:1px solid var(--line)}
-.seg button[aria-pressed="true"]{background:var(--pitch);color:var(--on-pitch)}
+.seg button[aria-pressed="true"]{background:var(--felt);color:#fff}
 .fg th,.fg td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
 .fg thead th{font:600 .95rem "Barlow Condensed",sans-serif;color:var(--muted)}
 .fg thead th small{display:block;font:400 .75rem "Barlow",sans-serif}
@@ -114,6 +153,7 @@ table{border-collapse:collapse;width:100%}
 .fg tbody th{font-weight:600}
 .fg .tot{font:700 1.15rem "Barlow Condensed",sans-serif}
 
+/* Score sheet */
 .grid th,.grid td{border-bottom:1px solid var(--line);padding:6px;vertical-align:top}
 .grid thead th{font-weight:500;text-align:left;border-bottom:2px solid var(--line)}
 .grid .sticky{min-width:170px}
@@ -132,35 +172,61 @@ table{border-collapse:collapse;width:100%}
 input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .cell input:disabled{background:transparent;border-color:transparent;color:var(--ink)}
 td.win{background:var(--gold-soft)}
-td.win .chip{background:var(--gold);color:var(--surface)}
+td.win .chip{background:var(--yellow);color:#1A1A1A}
 .grid .tot{font:700 1.2rem "Barlow Condensed",sans-serif;text-align:right;padding-right:10px;vertical-align:middle}
 
+/* Settings */
 .settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
 fieldset{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0;min-width:0}
 legend{font-weight:600;padding:0 4px}
 fieldset label{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
-fieldset input[type=radio]{accent-color:var(--pitch);margin-top:4px}
+fieldset input[type=radio]{accent-color:var(--felt);margin-top:4px}
 .people{list-style:none;margin:6px 0 10px;padding:0}
 .people li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);word-break:break-all}
 
-.hero{min-height:100vh;display:flex;align-items:center;background:repeating-linear-gradient(90deg,var(--stripe-a) 0 64px,var(--stripe-b) 64px 128px);color:#fff}
-.hero h1{font:700 clamp(3rem,10vw,6rem)/.95 "Barlow Condensed",sans-serif;margin:0 0 16px}
-.hero p{max-width:52ch;font-size:1.1rem;margin:0 0 24px}
-.gbtn{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#1f1f1f;border:0;border-radius:6px;padding:12px 20px;font-weight:600;cursor:pointer;font-size:1rem}
+/* Sign-in: a full table */
+.hero{min-height:100vh;display:grid;place-items:center;padding:calc(20px + env(safe-area-inset-top,0px)) 16px 20px;background:var(--bg)}
+.table{position:relative;width:min(980px,100%);border-radius:28px;padding:26px;
+  background:
+    radial-gradient(circle,var(--sight) 0 3px,transparent 4px) 0 0/12.5% 26px repeat-x,
+    radial-gradient(circle,var(--sight) 0 3px,transparent 4px) 0 100%/12.5% 26px repeat-x,
+    linear-gradient(135deg,var(--wood-hi),var(--wood) 40%,var(--wood-lo));
+  box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.cloth{position:relative;border-radius:8px;padding:48px 40px;color:#fff;overflow:hidden;
+  background:radial-gradient(ellipse 80% 100% at 50% 45%,var(--felt-hi),var(--felt) 55%,var(--felt-lo));
+  box-shadow:inset 0 0 30px rgba(0,0,0,.45);display:grid;grid-template-columns:1.2fr 1fr;gap:30px;align-items:center}
+.pocket{position:absolute;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#000 55%,#1a1a1a);box-shadow:0 0 0 3px #2a1409}
+.pocket.tl{top:6px;left:6px}.pocket.tr{top:6px;right:6px}.pocket.bl{bottom:6px;left:6px}.pocket.br{bottom:6px;right:6px}
+.pocket.tm{top:4px;left:50%;transform:translateX(-50%)}.pocket.bm{bottom:4px;left:50%;transform:translateX(-50%)}
+.hero h1{font:400 clamp(2.6rem,7vw,4.6rem)/1 "Alfa Slab One",Rockwell,Georgia,serif;margin:0 0 16px;text-shadow:0 3px 0 rgba(0,0,0,.3)}
+.hero p{max-width:44ch;font-size:1.1rem;margin:0 0 26px}
+.rack{display:flex;flex-direction:column;align-items:center}
+.rack .r{display:flex;gap:0}
+.rack .r+.r{margin-top:-7px}
+.gbtn{display:inline-flex;align-items:center;gap:10px;background:#FBF8F0;color:#1f1f1f;border:0;border-radius:6px;padding:12px 20px;font-weight:600;cursor:pointer;font-size:1rem;box-shadow:0 3px 0 rgba(0,0,0,.3)}
 .gbtn svg{width:20px;height:20px}
 .setup{max-width:720px;margin:40px auto;padding:0 20px}
-.setup code{background:var(--pitch-soft);padding:1px 5px;border-radius:4px}
+.setup code{background:var(--felt-soft);padding:1px 5px;border-radius:4px}
 
-dialog{border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);max-width:560px;width:calc(100% - 32px);padding:20px;max-height:90vh}
-dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);max-width:560px;width:calc(100% - 32px);padding:0;max-height:90vh;overflow:auto}
+dialog::backdrop{background:rgba(10,20,15,.6)}
+dialog>.dhead{background:radial-gradient(ellipse at 50% 40%,var(--felt-hi),var(--felt) 70%);color:#fff;padding:16px 20px;border-bottom:8px solid var(--wood)}
+dialog>.dbody{padding:16px 20px 20px}
 dialog textarea{width:100%;min-height:200px;font:14px/1.4 ui-monospace,Consolas,monospace;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
-.formrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.formrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
 .formrow label{display:flex;flex-direction:column;gap:4px;font-weight:500;font-size:.9rem}
 .scorelist{max-height:46vh;overflow-y:auto;border-top:1px solid var(--line);margin-top:8px}
 .scorelist label{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 2px;border-bottom:1px solid var(--line)}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90vw}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--felt);color:#fff;padding:10px 16px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90vw;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 .toast.show{opacity:1}
 footer{color:var(--muted);font-size:.85rem;padding:4px 0 30px}
+@media (max-width:760px){
+  .cloth{grid-template-columns:1fr;padding:40px 22px;text-align:center}
+  .hero p{margin-left:auto;margin-right:auto}
+  .rack{order:-1}
+  .ball.lg{--s:40px}
+  .table{padding:18px;border-radius:20px}
+}
 @media (max-width:700px){
   .split{grid-template-columns:1fr}
   .mdlist{flex-direction:row;overflow-x:auto;max-height:none}
@@ -183,17 +249,25 @@ footer{color:var(--muted);font-size:.85rem;padding:4px 0 30px}
 </div>
 
 <section id="signedOut" class="hero" hidden>
-  <div class="wrap">
-    <h1>League Table</h1>
-    <p>Enter scores for each match day. Points and standings are worked out for you and saved online, so your league is on every device.</p>
-    <button class="gbtn" id="signInBtn" type="button">
+  <div class="table">
+    <div class="cloth">
+      <span class="pocket tl"></span><span class="pocket tm"></span><span class="pocket tr"></span>
+      <span class="pocket bl"></span><span class="pocket bm"></span><span class="pocket br"></span>
+      <div>
+        <h1>League Table</h1>
+        <p>Enter each player’s score for the match day. Points and standings are racked up for you and saved online, so your league is on every device.</p>
+        <button class="gbtn" id="signInBtn" type="button">
       <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.7 7.1-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>
       Sign in with Google
     </button>
+      </div>
+      <div class="rack" id="rack" aria-hidden="true"></div>
+    </div>
   </div>
 </section>
 
 <div id="app" hidden>
+<div class="rail top-rail"></div>
 <header class="top">
   <div class="wrap">
     <div class="bar">
@@ -216,6 +290,7 @@ footer{color:var(--muted);font-size:.85rem;padding:4px 0 30px}
     </nav>
   </div>
 </header>
+<div class="rail"></div>
 
 <main class="wrap">
   <div id="loadError" class="banner" hidden></div>
@@ -322,7 +397,8 @@ footer{color:var(--muted);font-size:.85rem;padding:4px 0 30px}
 </div>
 
 <dialog id="mdDialog" aria-labelledby="mdDialogTitle">
-  <h2 id="mdDialogTitle">Match day</h2>
+  <div class="dhead"><h2 id="mdDialogTitle">Match day</h2></div>
+  <div class="dbody">
   <div class="formrow">
     <label>Name <input id="mdName" class="field" autocomplete="off"></label>
     <label>Date <input id="mdDate" class="field" type="date"></label>
@@ -333,16 +409,19 @@ footer{color:var(--muted);font-size:.85rem;padding:4px 0 30px}
     <button class="btn" id="mdCancel" type="button">Cancel</button>
     <button class="btn primary" id="mdSave" type="button">Save match day</button>
   </div>
+  </div>
 </dialog>
 
 <dialog id="pasteDialog" aria-labelledby="pasteTitle">
-  <h2 id="pasteTitle">Paste from Excel</h2>
+  <div class="dhead"><h2 id="pasteTitle">Paste from Excel</h2></div>
+  <div class="dbody">
   <p class="hint">Copy your range from Excel with the header row (m1, m2…) and player rows. Empty columns are ignored. This replaces the players and scores in this league.</p>
   <label class="sr" for="pasteArea">Pasted data</label>
   <textarea id="pasteArea" placeholder="	m1	m2	m3&#10;Player 1	100	93	71&#10;Player 2	20	26	-2"></textarea>
   <div class="actions" style="margin-top:12px;justify-content:flex-end">
     <button class="btn" id="pasteCancel" type="button">Cancel</button>
     <button class="btn primary" id="pasteApply" type="button">Replace with pasted data</button>
+  </div>
   </div>
 </dialog>
 
