@@ -15,7 +15,7 @@ const isNum = v => typeof v === 'number' && isFinite(v);
 const fmt = x => Number.isInteger(x) ? String(x) : x.toFixed(1);
 const DEL = Symbol('delete');
 const LEGACY = '_legacy';
-const defaults = () => ({ ties: 'top', basis: 'played', fee: 20, currency: '/=' });
+const defaults = () => ({ scoring: 'game', ties: 'top', basis: 'played', fee: 20, currency: '/=' });
 const LOCAL_KEY = 'league-table-v1';
 const today = () => new Date().toISOString().slice(0, 10);
 const shortDate = d => d ? new Date(d + 'T00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
@@ -126,30 +126,54 @@ function gameResult(g, ids) {
     losers: e.length > 1 && mx !== mn ? new Set(e.filter(x => x[1] === mn).map(x => x[0])) : new Set()
   };
 }
+// Rank a list of {id, v} high to low. The top gets n points, then one less per place, down to 1.
+function rankPoints(entries, n, ties) {
+  const pts = {}, ranks = {};
+  entries.forEach(e => {
+    const higher = entries.filter(x => x.v > e.v).length, equal = entries.filter(x => x.v === e.v).length;
+    pts[e.id] = ties === 'average' ? n - (higher + (equal + 1) / 2) + 1 : n - higher;
+    ranks[e.id] = higher + 1;
+  });
+  return { pts, ranks };
+}
+// League points each player earned in one game (per-game scoring).
+function gamePoints(L, g, ids) {
+  const entries = Object.entries(g.scores || {}).filter(([pid, v]) => isNum(v) && ids.has(pid)).map(([id, v]) => ({ id, v }));
+  return rankPoints(entries, entries.length, settingsOf(L).ties).pts;
+}
 function nightStats(L, md, players) {
   const ids = new Set(players.map(p => p.id)), st = {};
   gamesOf(L, md).forEach(g => {
-    const r = gameResult(g, ids);
+    const r = gameResult(g, ids), gp = gamePoints(L, g, ids);
     Object.entries(g.scores || {}).forEach(([pid, v]) => {
       if (!isNum(v) || !ids.has(pid)) return;
-      const s = st[pid] || (st[pid] = { total: 0, games: 0, gameWins: 0 });
-      s.total += v; s.games++; if (r.winners.has(pid)) s.gameWins++;
+      const s = st[pid] || (st[pid] = { total: 0, games: 0, gameWins: 0, gamePts: 0, perGame: [] });
+      s.total += v; s.games++; s.gamePts += gp[pid]; s.perGame.push(gp[pid]);
+      if (r.winners.has(pid)) s.gameWins++;
     });
   });
   return st;
 }
+// Night order: league points for the night, then game wins, then ball points.
+function nightOrder(stats, pts) {
+  return (a, b) => pts[b] - pts[a] || stats[b].gameWins - stats[a].gameWins || stats[b].total - stats[a].total;
+}
 function matchdayPoints(L, md, players) {
   const stats = nightStats(L, md, players), set = settingsOf(L);
-  const entries = players.filter(p => stats[p.id]).map(p => ({ id: p.id, v: stats[p.id].total }));
-  const n = set.basis === 'all' ? players.length : entries.length;
-  const pts = {}, ranks = {}, winners = new Set();
-  entries.forEach(e => {
-    const higher = entries.filter(x => x.v > e.v).length, equal = entries.filter(x => x.v === e.v).length;
-    pts[e.id] = set.ties === 'average' ? n - (higher + (equal + 1) / 2) + 1 : n - higher;
-    ranks[e.id] = higher + 1;
-    if (higher === 0) winners.add(e.id);
+  const played = players.filter(p => stats[p.id]).map(p => p.id);
+  let pts;
+  if (set.scoring === 'night') {
+    const n = set.basis === 'all' ? players.length : played.length;
+    pts = rankPoints(played.map(id => ({ id, v: stats[id].total })), n, set.ties).pts;
+  } else {
+    pts = Object.fromEntries(played.map(id => [id, stats[id].gamePts]));
+  }
+  const cmp = nightOrder(stats, pts), ranks = {}, winners = new Set();
+  played.forEach(id => {
+    ranks[id] = 1 + played.filter(o => cmp(o, id) < 0).length;
+    if (ranks[id] === 1) winners.add(id);
   });
-  return { pts, ranks, winners, stats, count: entries.length };
+  return { pts, ranks, winners, stats, count: played.length };
 }
 function computeStandings(L, players, mds) {
   const rows = players.map(p => ({ p, pts: 0, nights: 0, wins: 0, games: 0, gameWins: 0, score: 0, form: [] }));
@@ -164,21 +188,19 @@ function computeStandings(L, players, mds) {
       r.form.push({ v, top: winners.has(r.p.id), md });
     });
   });
-  rows.sort((a, b) => b.pts - a.pts || b.wins - a.wins || b.score - a.score || String(a.p.name).localeCompare(b.p.name));
+  rows.sort((a, b) => b.pts - a.pts || b.wins - a.wins || b.gameWins - a.gameWins || b.score - a.score || String(a.p.name).localeCompare(b.p.name));
   rows.forEach((r, i) => {
     const q = rows[i - 1];
-    r.pos = q && q.pts === r.pts && q.wins === r.wins && q.score === r.score ? q.pos : i + 1;
+    r.pos = q && q.pts === r.pts && q.wins === r.wins && q.gameWins === r.gameWins && q.score === r.score ? q.pos : i + 1;
   });
   return rows;
 }
-// Last place on a night: lowest total, then fewest game wins. Still tied = they share the bill.
+// Last place on a night: bottom of the night's ranking. Still tied = they share the bill.
 function nightLoser(L, md, players) {
-  const st = nightStats(L, md, players), played = players.filter(p => st[p.id]);
-  if (played.length < 2) return [];
-  const mn = Math.min(...played.map(p => st[p.id].total));
-  const c = played.filter(p => st[p.id].total === mn);
-  const gw = Math.min(...c.map(p => st[p.id].gameWins));
-  return c.filter(p => st[p.id].gameWins === gw);
+  const { ranks } = matchdayPoints(L, md, players), ids = Object.keys(ranks);
+  if (ids.length < 2) return [];
+  const worst = Math.max(...ids.map(id => ranks[id]));
+  return players.filter(p => ranks[p.id] === worst);
 }
 // Games on a match day for the table bill: the number typed in, or else the games logged.
 const gamesPlayed = (L, md) => isNum(md.gameCount) ? md.gameCount : gamesOf(L, md).length;
@@ -314,23 +336,24 @@ function renderMatchdays() {
   const gamesHtml = `<div class="sect"><h4>Games (${games.length})</h4><span class="actions">${ed && !md.live ? `<a class="btn primary small" href="${chalkUrl(md.id)}">Play on chalkboard</a>` : ''}${ed ? `<button class="btn small" type="button" data-add-game="${md.id}">Type in a game</button>` : ''}</span></div>
     ${md.live && GAME_TYPES[md.live.type] ? `<div class="livebar"><span>A ${GAME_TYPES[md.live.type].name} is on the chalkboard right now.</span><a href="${chalkUrl(md.id)}">${ed ? 'Continue on chalkboard' : 'Watch live'}</a></div>` : ''}
     <div class="games">${games.map((g, i) => {
-      const r = gameResult(g, ids);
+      const r = gameResult(g, ids), gp = gamePoints(L, g, ids), perGame = settingsOf(L).scoring !== 'night';
       const e = Object.entries(g.scores || {}).filter(([pid, v]) => isNum(v) && pmap[pid]).sort((a, b) => b[1] - a[1]);
       return `<div class="game"><div class="game-head"><strong>Game ${i + 1}${GAME_TYPES[g.type] ? `, ${GAME_TYPES[g.type].name}` : ''}</strong>${ed ? `<span class="actions">
         <button class="btn small" type="button" data-edit-game="${md.id}|${g.id}">Edit</button>
         <button class="btn small danger" type="button" data-del-game="${md.id}|${g.id}">Delete</button></span>` : ''}</div>
         <div class="game-scores">${e.map(([pid, v]) => `<span class="gs${r.winners.has(pid) ? ' w' : ''}${r.losers.has(pid) ? ' l' : ''}"
-          title="${r.winners.has(pid) ? 'Won the game' : r.losers.has(pid) ? 'Lowest in the game' : ''}">${esc(pmap[pid].name)}<b>${fmt(v)}</b></span>`).join('')}</div></div>`;
+          title="${r.winners.has(pid) ? 'Won the game' : r.losers.has(pid) ? 'Lowest in the game' : ''}">${esc(pmap[pid].name)}<b>${fmt(v)}</b>${perGame ? `<i class="gp" title="League points from this game">${fmt(gp[pid])} pts</i>` : ''}</span>`).join('')}</div></div>`;
     }).join('') || `<p class="muted" style="margin:0">No games logged yet.</p>`}</div>`;
 
   const played = ps.filter(p => stats[p.id]).sort((a, b) => ranks[a.id] - ranks[b.id]);
   const losers = new Set(nightLoser(L, md, ps).map(p => p.id));
   const results = played.length ? `<div class="sect"><h4>Night results</h4></div>
-    <div class="scroll"><table class="std"><thead><tr><th class="l">Rank</th><th class="l">Player</th><th>Games</th><th>Game wins</th><th>Ball points</th><th>League pts</th></tr></thead><tbody>
+    <div class="scroll"><table class="std"><thead><tr><th class="l">Rank</th><th class="l">Player</th><th>Games</th><th>Game wins</th><th>Ball points</th>${settingsOf(L).scoring !== 'night' ? '<th>Points per game</th>' : ''}<th>League pts</th></tr></thead><tbody>
     ${played.map(p => `<tr class="${winners.has(p.id) ? 'lead' : ''}"><td class="l pos">${ball(ranks[p.id])}</td>
       <td class="l pname">${esc(p.name)}${losers.has(p.id) ? '<span class="tag">Pays next</span>' : ''}</td>
       <td>${stats[p.id].games}</td><td>${stats[p.id].gameWins}</td>
-      <td class="${stats[p.id].total < 0 ? 'neg' : ''}">${fmt(stats[p.id].total)}</td><td class="ptsbig">${fmt(pts[p.id])}</td></tr>`).join('')}
+      <td class="${stats[p.id].total < 0 ? 'neg' : ''}">${fmt(stats[p.id].total)}</td>
+      ${settingsOf(L).scoring !== 'night' ? `<td class="muted" style="font-size:.85rem">${stats[p.id].perGame.map(fmt).join(' + ')}</td>` : ''}<td class="ptsbig">${fmt(pts[p.id])}</td></tr>`).join('')}
     </tbody></table></div>` : '';
 
   const pay = payments(L, ps), mine = pay.find(x => x.from.id === md.id), prev = pay.find(x => x.to && x.to.id === md.id);
@@ -357,7 +380,7 @@ function renderForm() {
   const L = cur(), ps = playersOf(L), ms = matchdaysOf(L);
   $$('#formMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === formMode));
   $('#formHint').textContent = {
-    points: 'League points each player earned on every match day. Yellow marks the night’s top total.',
+    points: 'League points each player earned on every match day. Yellow marks the night’s winner.',
     rank: 'Where each player finished on each match day (1 is the top total).',
     position: 'Each player’s position in the league table after every match day.'
   }[formMode];
@@ -468,6 +491,8 @@ function renderSettings() {
   const L = cur(), st = settingsOf(L), ed = canEdit(L), own = isOwner(L);
   $$('input[name=basis]').forEach(r => { r.checked = r.value === st.basis; r.disabled = !ed; });
   $$('input[name=ties]').forEach(r => { r.checked = r.value === st.ties; r.disabled = !ed; });
+  $$('input[name=scoring]').forEach(r => { r.checked = r.value === st.scoring; r.disabled = !ed; });
+  $('#basisBox').hidden = st.scoring !== 'night';
   const fi = $('#feeInput'), ci = $('#curInput');
   if (document.activeElement !== fi) fi.value = st.fee;
   if (document.activeElement !== ci) ci.value = st.currency;
@@ -798,7 +823,7 @@ function bindEvents() {
   $('#gCancel').onclick = () => $('#gameDialog').close();
   $('#gSave').onclick = saveGame;
 
-  $$('input[name=basis],input[name=ties]').forEach(r => r.addEventListener('change', () => {
+  $$('input[name=basis],input[name=ties],input[name=scoring]').forEach(r => r.addEventListener('change', () => {
     queue(`settings.${r.name}`, r.value); flushNow(); renderAll();
   }));
   $('#feeInput').addEventListener('change', e => {

@@ -182,7 +182,7 @@ legend{font-weight:600;padding:0 4px}
 fieldset label{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
 fieldset input[type=radio]{accent-color:var(--felt);margin-top:4px}
 .people{list-style:none;margin:6px 0 10px;padding:0}
-.people li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);word-break:break-all}
+.people li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 
 /* Sign-in: a full table */
 .hero{min-height:100vh;display:grid;place-items:center;padding:calc(20px + env(safe-area-inset-top,0px)) 16px 20px;background:var(--bg)}
@@ -264,6 +264,7 @@ footer{color:var(--muted);font-size:.85rem;padding:4px 0 30px}
 .gs b{font:700 .95rem/1.5 "Barlow Condensed",sans-serif;background:var(--chalk-soft);border-radius:999px;padding:0 8px;min-width:2rem;text-align:center}
 .gs.w b{background:var(--yellow);color:#1A1A1A}
 .gs.l b{background:#111;color:#fff}
+.gs .gp{font:600 .8rem "Barlow Condensed",sans-serif;font-style:normal;color:var(--muted);padding-right:6px}
 .bill{border-left:4px solid var(--ink);background:var(--bg);padding:10px 14px;border-radius:0 8px 8px 0;margin-top:10px}
 .bill+.bill{margin-top:8px}
 .bill.gcount{border-left-color:var(--felt);display:flex;flex-wrap:wrap;align-items:center;gap:4px}
@@ -422,10 +423,15 @@ a.btn{text-decoration:none;display:inline-block}
       <div class="panel-head"><h2>League settings</h2></div>
       <div class="settings">
         <fieldset id="rulesBox">
-          <legend>League points for the night’s top total</legend>
-          <label><input type="radio" name="basis" value="played"> <span>Number of players who played that night</span></label>
-          <label><input type="radio" name="basis" value="all"> <span>Number of players in the league</span></label>
-          <legend style="margin-top:10px">When night totals are tied</legend>
+          <legend>How league points are earned</legend>
+          <label><input type="radio" name="scoring" value="game"> <span>Every game: the top score gets as many points as there are players in that game, down to 1. A night’s league points are the points from all its games added up.</span></label>
+          <label><input type="radio" name="scoring" value="night"> <span>Each night: add up ball points for the night, then rank the totals once.</span></label>
+          <div id="basisBox">
+            <legend style="margin-top:10px">Points for the night’s top total</legend>
+            <label><input type="radio" name="basis" value="played"> <span>Number of players who played that night</span></label>
+            <label><input type="radio" name="basis" value="all"> <span>Number of players in the league</span></label>
+          </div>
+          <legend style="margin-top:10px">When scores are tied</legend>
           <label><input type="radio" name="ties" value="top"> <span>Tied players all get the higher points</span></label>
           <label><input type="radio" name="ties" value="average"> <span>Tied players share the average (can give half points)</span></label>
         </fieldset>
@@ -473,7 +479,7 @@ a.btn{text-decoration:none;display:inline-block}
         </fieldset>
       </div>
     </section>
-    <footer>Each game: players earn points for the balls they pot. Each night: totals are ranked, the top total earns league points equal to the number of players, down to 1 for the lowest. The night’s last place pays the table for the next gameweek.</footer>
+    <footer>In each game, players earn ball points for what they pot. The top ball score earns league points equal to the number of players in that game, down to 1 for the lowest. A night’s league points add up across all its games, and the night’s last place pays the table for the next gameweek.</footer>
   </div>
 </main>
 </div>
