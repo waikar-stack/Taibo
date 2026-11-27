@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>League Table</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏆</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F3F5F0; --surface:#FFFFFF; --ink:#18222E; --muted:#5D6B66; --line:#D9E0D8;
+  --pitch:#1F5E3B; --on-pitch:#FFFFFF; --pitch-soft:#E3EEE6;
+  --gold:#9A6F00; --gold-soft:#FBF1D6; --neg:#B23A3A; --up:#1F7A45; --down:#B23A3A;
+  --stripe-a:#1F5E3B; --stripe-b:#236843;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1A15; --surface:#16241D; --ink:#E8EEE9; --muted:#9AAAA2; --line:#2A3B33;
+    --pitch:#5CC08A; --on-pitch:#0F1A15; --pitch-soft:#1D3428;
+    --gold:#E3B341; --gold-soft:#3A3018; --neg:#F08A8A; --up:#6FD49B; --down:#F08A8A;
+    --stripe-a:#143D27; --stripe-b:#18472E;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1A15; --surface:#16241D; --ink:#E8EEE9; --muted:#9AAAA2; --line:#2A3B33;
+  --pitch:#5CC08A; --on-pitch:#0F1A15; --pitch-soft:#1D3428;
+  --gold:#E3B341; --gold-soft:#3A3018; --neg:#F08A8A; --up:#6FD49B; --down:#F08A8A;
+  --stripe-a:#143D27; --stripe-b:#18472E;
+  color-scheme:dark;
+}
+:root{box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 "Barlow",system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+h2{font:600 1.6rem/1.1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--pitch);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Header: mowed-pitch stripes */
+.top{
+  background:repeating-linear-gradient(90deg,var(--stripe-a) 0 64px,var(--stripe-b) 64px 128px);
+  color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 0 30px;
+}
+.top :focus-visible{outline-color:#fff}
+.league-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.league-bar select,.league-bar button{
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);color:#fff;
+  border-radius:6px;padding:7px 12px;cursor:pointer
+}
+.league-bar select option{color:#18222E;background:#fff}
+.league-bar button:hover,.league-bar select:hover{background:rgba(255,255,255,.22)}
+.league-name{
+  display:block;width:100%;margin:18px 0 4px;padding:0 0 4px;
+  background:transparent;border:0;border-bottom:2px solid transparent;color:#fff;
+  font:700 clamp(2.2rem,7vw,3.8rem)/1 "Barlow Condensed","Arial Narrow",sans-serif;
+}
+.league-name:hover{border-bottom-color:rgba(255,255,255,.3)}
+.league-name:focus{outline:none;border-bottom-color:#fff}
+.sub{margin:6px 0 0;opacity:.9;max-width:70ch}
+
+/* Panels */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;margin:20px 0}
+.panel-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 14px;font-weight:500;cursor:pointer}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--pitch);border-color:var(--pitch);color:var(--on-pitch)}
+.btn.danger{color:var(--neg)}
+.hint{color:var(--muted);margin:0 0 12px;max-width:72ch}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+/* Standings */
+table{border-collapse:collapse;width:100%}
+.standings th{font:600 .95rem "Barlow Condensed",sans-serif;color:var(--muted);text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.standings th.l,.standings td.l{text-align:left}
+.standings td{padding:10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+.standings tr:last-child td{border-bottom:0}
+.pos{font:700 1.5rem/1 "Barlow Condensed",sans-serif;width:3.2rem}
+.move{font-size:.75rem;margin-left:4px;vertical-align:middle}
+.move.up{color:var(--up)} .move.down{color:var(--down)} .move.same{color:var(--muted)}
+.pname{font-weight:600}
+.ptsbig{font:700 1.4rem/1 "Barlow Condensed",sans-serif}
+.standings tr.lead td{background:var(--gold-soft)}
+.standings tr.lead .pos{color:var(--gold)}
+.form{display:inline-flex;gap:3px}
+.chip{display:inline-block;min-width:1.7rem;padding:1px 4px;border-radius:4px;background:var(--pitch-soft);font:600 .85rem/1.4 "Barlow Condensed",sans-serif;text-align:center}
+.chip.top{background:var(--gold);color:var(--surface)}
+.chip.dnp{background:transparent;color:var(--muted);border:1px dashed var(--line)}
+.empty{color:var(--muted);text-align:left!important;padding:20px 10px}
+.neg{color:var(--neg)}
+
+/* Score grid */
+.grid th,.grid td{border-bottom:1px solid var(--line);padding:6px;vertical-align:top}
+.grid thead th{font-weight:500;text-align:left;border-bottom:2px solid var(--line)}
+.grid .sticky{position:sticky;left:0;background:var(--surface);z-index:1;min-width:170px}
+.mdhead{display:flex;flex-direction:column;gap:4px;min-width:118px}
+.mdhead .row{display:flex;gap:4px;align-items:center}
+.mdlabel{width:100%;font:600 1.05rem "Barlow Condensed",sans-serif;border:1px solid transparent;background:transparent;padding:2px 4px;border-radius:4px}
+.mddate{width:100%;font-size:.8rem;border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:2px 4px;color:var(--muted)}
+.mdlabel:hover,.pinput:hover{border-color:var(--line)}
+.prow{display:flex;gap:4px;align-items:center}
+.pinput{flex:1;min-width:0;font-weight:600;border:1px solid transparent;background:transparent;padding:6px;border-radius:4px}
+.x{background:none;border:0;color:var(--muted);cursor:pointer;font-size:1.1rem;line-height:1;padding:4px 6px;border-radius:4px}
+.x:hover{color:var(--neg);background:var(--bg)}
+.cell{display:flex;align-items:center;gap:6px}
+.cell input{width:72px;text-align:right;padding:6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);font-variant-numeric:tabular-nums}
+.cell input::-webkit-outer-spin-button,.cell input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.cell input{-moz-appearance:textfield}
+td.win{background:var(--gold-soft)}
+td.win .chip{background:var(--gold);color:var(--surface)}
+.grid .tot{font:700 1.2rem "Barlow Condensed",sans-serif;text-align:right;padding-right:10px;vertical-align:middle}
+.grid thead th.tot{font-size:1rem;vertical-align:bottom}
+
+/* Settings */
+.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0}
+legend{font-weight:600;padding:0 4px}
+fieldset label{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+fieldset input{accent-color:var(--pitch);margin-top:4px}
+
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);max-width:640px;width:calc(100% - 32px);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog textarea{width:100%;min-height:220px;font:14px/1.4 ui-monospace,Consolas,monospace;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+footer{color:var(--muted);font-size:.85rem;padding:10px 0 30px}
+@media (max-width:600px){
+  .panel{padding:14px;border-radius:8px}
+  .grid .sticky{min-width:130px}
+  .standings td,.standings th{padding:8px 6px}
+}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="league-bar">
+      <label class="sr" for="leagueSelect">Choose league</label>
+      <select id="leagueSelect"></select>
+      <button id="newLeague" type="button">New league</button>
+      <button id="deleteLeague" type="button">Delete league</button>
+    </div>
+    <label class="sr" for="leagueName">League name</label>
+    <input id="leagueName" class="league-name" autocomplete="off" spellcheck="false">
+    <p class="sub" id="subline"></p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="panel" aria-labelledby="hStandings">
+    <div class="panel-head">
+      <h2 id="hStandings">Standings</h2>
+      <div class="actions"><button class="btn" id="exportCsv" type="button">Download table (CSV)</button></div>
+    </div>
+    <div class="scroll"><table id="standings" class="standings"></table></div>
+  </section>
+
+  <section class="panel" aria-labelledby="hScores">
+    <div class="panel-head">
+      <h2 id="hScores">Match day scores</h2>
+      <div class="actions">
+        <button class="btn" id="pasteBtn" type="button">Paste from Excel</button>
+        <button class="btn" id="addPlayer" type="button">Add player</button>
+        <button class="btn primary" id="addMatchday" type="button">Add match day</button>
+      </div>
+    </div>
+    <p class="hint">Type each player’s game score. Leave a cell empty if they didn’t play. The small number next to each score is the league points earned that match day. Press Enter to jump to the next player.</p>
+    <div class="scroll"><table id="grid" class="grid"></table></div>
+  </section>
+
+  <section class="panel" aria-labelledby="hSettings">
+    <div class="panel-head"><h2 id="hSettings">Rules and backup</h2></div>
+    <div class="settings">
+      <fieldset>
+        <legend>Points for the top score</legend>
+        <label><input type="radio" name="basis" value="played"> <span>Number of players who played that match day</span></label>
+        <label><input type="radio" name="basis" value="all"> <span>Number of players in the league, even if some missed the match day</span></label>
+      </fieldset>
+      <fieldset>
+        <legend>When scores are tied</legend>
+        <label><input type="radio" name="ties" value="top"> <span>Tied players all get the higher points</span></label>
+        <label><input type="radio" name="ties" value="average"> <span>Tied players share the average (can give half points)</span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Backup</legend>
+        <p class="hint" style="margin:4px 0 10px">Data is saved in this browser. Download a backup to move it to another device.</p>
+        <div class="actions">
+          <button class="btn" id="exportJson" type="button">Download backup</button>
+          <button class="btn" id="importBtn" type="button">Restore backup</button>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+        </div>
+      </fieldset>
+    </div>
+  </section>
+  <footer>Ranking: on each match day the highest score earns points equal to the number of players, the next earns one less, down to 1 for the lowest. Table order: points, then match day wins, then total score.</footer>
+</main>
+
+<dialog id="pasteDialog">
+  <h2 style="margin-bottom:8px">Paste from Excel</h2>
+  <p class="hint">Copy your range from Excel, including the header row with match day names (m1, m2…) and the player rows. Empty columns are ignored. This replaces the players and scores in the current league.</p>
+  <label class="sr" for="pasteArea">Pasted data</label>
+  <textarea id="pasteArea" placeholder="	m1	m2	m3&#10;Player 1	100	93	71&#10;Player 2	20	26	-2"></textarea>
+  <div class="actions" style="margin-top:12px;justify-content:flex-end">
+    <button class="btn" id="pasteCancel" type="button">Cancel</button>
+    <button class="btn primary" id="pasteApply" type="button">Replace with pasted data</button>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const KEY = 'league-table-v1';
+  const $ = s => document.querySelector(s);
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const isNum = v => typeof v === 'number' && isFinite(v);
+  const fmt = x => Number.isInteger(x) ? String(x) : x.toFixed(1);
+  const defaults = () => ({ ties: 'top', basis: 'played' });
+
+  function sampleLeague() {
+    const raw = [[100,93,71,28,93],[20,26,-2,-38,-5],[47,32,-4,-12,3],[98,-9,5,3,85],[-40,-7,-21,50,92],
+                 [17,-4,78,36,78],[-25,76,-5,97,28],[58,49,69,43,-18],[-21,3,37,2,45]];
+    const players = raw.map((_, i) => ({ id: uid(), name: 'Player ' + (i + 1) }));
+    const matchdays = [1,2,3,4,5].map(i => ({ id: uid(), label: 'M' + i, date: '' }));
+    const scores = {};
+    matchdays.forEach((md, j) => { scores[md.id] = {}; players.forEach((p, i) => scores[md.id][p.id] = raw[i][j]); });
+    return { id: uid(), name: 'Sample League', players, matchdays, scores, settings: defaults() };
+  }
+  const blankLeague = name => ({ id: uid(), name, players: [], matchdays: [], scores: {}, settings: defaults() });
+
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (s && Array.isArray(s.leagues) && s.leagues.length) return s;
+    } catch (e) {}
+    const L = sampleLeague();
+    return { leagues: [L], current: L.id };
+  }
+  let state = load();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  const cur = () => state.leagues.find(l => l.id === state.current) || state.leagues[0];
+
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  /* ---------- Calculations ---------- */
+  function matchdayPoints(L, md) {
+    const sc = L.scores[md.id] || {};
+    const entries = L.players.filter(p => isNum(sc[p.id])).map(p => ({ id: p.id, v: sc[p.id] }));
+    const n = L.settings.basis === 'all' ? L.players.length : entries.length;
+    const pts = {}, winners = new Set();
+    entries.forEach(e => {
+      const higher = entries.filter(x => x.v > e.v).length;
+      const equal = entries.filter(x => x.v === e.v).length;
+      pts[e.id] = L.settings.ties === 'average' ? n - (higher + (equal + 1) / 2) + 1 : n - higher;
+      if (higher === 0) winners.add(e.id);
+    });
+    return { pts, winners };
+  }
+
+  function computeStandings(L, mds) {
+    const rows = L.players.map(p => ({ p, pts: 0, played: 0, wins: 0, score: 0, form: [] }));
+    mds.forEach(md => {
+      const { pts, winners } = matchdayPoints(L, md);
+      rows.forEach(r => {
+        const v = pts[r.p.id];
+        if (v === undefined) { r.form.push(null); return; }
+        r.pts += v; r.played++; r.score += L.scores[md.id][r.p.id];
+        if (winners.has(r.p.id)) r.wins++;
+        r.form.push({ v, top: winners.has(r.p.id) });
+      });
+    });
+    rows.sort((a, b) => b.pts - a.pts || b.wins - a.wins || b.score - a.score || a.p.name.localeCompare(b.p.name));
+    rows.forEach((r, i) => {
+      const q = rows[i - 1];
+      r.pos = q && q.pts === r.pts && q.wins === r.wins && q.score === r.score ? q.pos : i + 1;
+    });
+    return rows;
+  }
+
+  /* ---------- Rendering ---------- */
+  function renderLeagueBar() {
+    $('#leagueSelect').innerHTML = state.leagues.map(l =>
+      `<option value="${esc(l.id)}"${l.id === cur().id ? ' selected' : ''}>${esc(l.name || 'Untitled league')}</option>`).join('');
+    $('#leagueName').value = cur().name;
+    document.title = (cur().name || 'League') + ' table';
+  }
+
+  function renderSub() {
+    const L = cur(), n = L.players.length, m = L.matchdays.length;
+    const rule = n ? ` Each match day the top score earns ${L.settings.basis === 'all' ? n : 'as many points as there are players who played'}${L.settings.basis === 'all' ? ' points' : ''} and the lowest earns 1.` : '';
+    $('#subline').textContent = `${n} player${n === 1 ? '' : 's'}, ${m} match day${m === 1 ? '' : 's'}.` + rule;
+  }
+
+  function renderStandings() {
+    const L = cur(), t = $('#standings');
+    if (!L.players.length) {
+      t.innerHTML = '<tbody><tr><td class="empty">Add players and their match day scores to build the table.</td></tr></tbody>';
+      return;
+    }
+    const rows = computeStandings(L, L.matchdays);
+    const withData = L.matchdays.filter(md => Object.values(L.scores[md.id] || {}).some(isNum));
+    let prevPos = null;
+    if (withData.length > 1) {
+      const last = withData[withData.length - 1];
+      prevPos = Object.fromEntries(computeStandings(L, L.matchdays.filter(m => m !== last)).map(r => [r.p.id, r.pos]));
+    }
+    const anyPlayed = rows.some(r => r.played);
+    t.innerHTML = `<thead><tr>
+        <th class="l" scope="col">Pos</th><th class="l" scope="col">Player</th>
+        <th scope="col" title="Match days played">Played</th>
+        <th scope="col" title="Match days with the top score">Wins</th>
+        <th scope="col" title="Sum of game scores">Score</th>
+        <th scope="col">Points</th>
+        <th class="l" scope="col" title="Points from the last 5 match days">Form</th>
+      </tr></thead><tbody>` +
+      rows.map(r => {
+        let move = '';
+        if (prevPos && r.played) {
+          const d = prevPos[r.p.id] - r.pos;
+          move = d > 0 ? `<span class="move up" title="Up ${d}">▲${d}</span>`
+               : d < 0 ? `<span class="move down" title="Down ${-d}">▼${-d}</span>`
+               : `<span class="move same" title="No change">–</span>`;
+        }
+        const form = r.form.slice(-5).map(f => f === null
+          ? '<span class="chip dnp" title="Did not play">–</span>'
+          : `<span class="chip${f.top ? ' top' : ''}">${fmt(f.v)}</span>`).join('');
+        return `<tr class="${anyPlayed && r.pos === 1 ? 'lead' : ''}">
+          <td class="l pos">${r.pos}${move}</td>
+          <td class="l pname">${esc(r.p.name || 'Unnamed')}</td>
+          <td>${r.played}</td><td>${r.wins}</td>
+          <td class="${r.score < 0 ? 'neg' : ''}">${fmt(r.score)}</td>
+          <td class="ptsbig">${fmt(r.pts)}</td>
+          <td class="l"><span class="form">${form}</span></td></tr>`;
+      }).join('') + '</tbody>';
+  }
+
+  function renderGrid() {
+    const L = cur(), g = $('#grid');
+    if (!L.players.length && !L.matchdays.length) {
+      g.innerHTML = '<tbody><tr><td class="empty">No players yet. Add players and a match day, or paste your sheet from Excel.</td></tr></tbody>';
+      return;
+    }
+    const head = `<thead><tr><th class="sticky" scope="col">Player</th>` +
+      L.matchdays.map(md => `<th scope="col"><div class="mdhead">
+          <div class="row"><input class="mdlabel" data-mdlabel="${md.id}" value="${esc(md.label)}" aria-label="Match day name">
+          <button class="x" type="button" data-del-md="${md.id}" aria-label="Delete ${esc(md.label)}" title="Delete match day">×</button></div>
+          <input type="date" class="mddate" data-mddate="${md.id}" value="${esc(md.date)}" aria-label="${esc(md.label)} date">
+        </div></th>`).join('') +
+      `<th class="tot" scope="col">Points</th></tr></thead>`;
+    const body = '<tbody>' + L.players.map((p, ri) => `<tr>
+        <th class="sticky" scope="row"><div class="prow">
+          <input class="pinput" data-pname="${p.id}" value="${esc(p.name)}" aria-label="Player name">
+          <button class="x" type="button" data-del-player="${p.id}" aria-label="Delete ${esc(p.name)}" title="Delete player">×</button>
+        </div></th>` +
+        L.matchdays.map((md, ci) => {
+          const v = (L.scores[md.id] || {})[p.id];
+          return `<td id="c-${md.id}-${p.id}"><div class="cell">
+            <input type="number" step="any" inputmode="decimal" data-cell="${md.id}|${p.id}" data-r="${ri}" data-c="${ci}"
+              value="${isNum(v) ? v : ''}" class="${isNum(v) && v < 0 ? 'neg' : ''}" aria-label="${esc(p.name)} score, ${esc(md.label)}">
+            <span class="chip" id="p-${md.id}-${p.id}"></span></div></td>`;
+        }).join('') +
+        `<td class="tot" id="t-${p.id}">0</td></tr>`).join('') + '</tbody>';
+    g.innerHTML = head + body;
+  }
+
+  function refresh() {
+    const L = cur(), totals = {};
+    L.players.forEach(p => totals[p.id] = 0);
+    L.matchdays.forEach(md => {
+      const { pts, winners } = matchdayPoints(L, md);
+      L.players.forEach(p => {
+        const chip = document.getElementById(`p-${md.id}-${p.id}`), td = document.getElementById(`c-${md.id}-${p.id}`);
+        if (!chip) return;
+        const v = pts[p.id];
+        chip.textContent = v === undefined ? '' : fmt(v);
+        chip.style.visibility = v === undefined ? 'hidden' : 'visible';
+        chip.title = v === undefined ? '' : `${fmt(v)} league points`;
+        td.classList.toggle('win', winners.has(p.id));
+        if (v !== undefined) totals[p.id] += v;
+      });
+    });
+    L.players.forEach(p => { const el = document.getElementById('t-' + p.id); if (el) el.textContent = fmt(totals[p.id]); });
+    renderStandings();
+    renderSub();
+  }
+
+  function renderSettings() {
+    const s = cur().settings;
+    document.querySelectorAll('input[name=basis]').forEach(r => r.checked = r.value === s.basis);
+    document.querySelectorAll('input[name=ties]').forEach(r => r.checked = r.value === s.ties);
+  }
+
+  function renderAll() { renderLeagueBar(); renderGrid(); refresh(); renderSettings(); }
+
+  /* ---------- Events ---------- */
+  const grid = $('#grid');
+  grid.addEventListener('input', e => {
+    const el = e.target, L = cur();
+    if (el.dataset.cell) {
+      const [mid, pid] = el.dataset.cell.split('|');
+      L.scores[mid] = L.scores[mid] || {};
+      const raw = el.value.trim();
+      if (raw === '') delete L.scores[mid][pid];
+      else { const n = parseFloat(raw); if (!isFinite(n)) return; L.scores[mid][pid] = n; }
+      el.classList.toggle('neg', isNum(L.scores[mid][pid]) && L.scores[mid][pid] < 0);
+      save(); refresh();
+    } else if (el.dataset.pname) {
+      L.players.find(p => p.id === el.dataset.pname).name = el.value; save(); renderStandings();
+    } else if (el.dataset.mdlabel) {
+      L.matchdays.find(m => m.id === el.dataset.mdlabel).label = el.value; save();
+    } else if (el.dataset.mddate) {
+      L.matchdays.find(m => m.id === el.dataset.mddate).date = el.value; save();
+    }
+  });
+  grid.addEventListener('keydown', e => {
+    const el = e.target;
+    if (e.key === 'Enter' && el.dataset.cell) {
+      e.preventDefault();
+      const r = +el.dataset.r + (e.shiftKey ? -1 : 1);
+      const next = grid.querySelector(`input[data-r="${r}"][data-c="${el.dataset.c}"]`);
+      if (next) { next.focus(); next.select(); } else el.blur();
+    }
+  });
+  grid.addEventListener('wheel', e => { if (e.target.type === 'number' && document.activeElement === e.target) e.target.blur(); }, { passive: true });
+  grid.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const L = cur();
+    if (b.dataset.delPlayer) {
+      const p = L.players.find(x => x.id === b.dataset.delPlayer);
+      if (!confirm(`Delete ${p.name || 'this player'} and all their scores?`)) return;
+      L.players = L.players.filter(x => x !== p);
+      Object.values(L.scores).forEach(s => delete s[p.id]);
+      save(); renderAll(); toast('Player deleted');
+    } else if (b.dataset.delMd) {
+      const md = L.matchdays.find(x => x.id === b.dataset.delMd);
+      if (!confirm(`Delete ${md.label || 'this match day'} and its scores?`)) return;
+      L.matchdays = L.matchdays.filter(x => x !== md); delete L.scores[md.id];
+      save(); renderAll(); toast('Match day deleted');
+    }
+  });
+
+  $('#addPlayer').onclick = () => {
+    const L = cur(), p = { id: uid(), name: 'Player ' + (L.players.length + 1) };
+    L.players.push(p); save(); renderAll();
+    const inp = grid.querySelector(`[data-pname="${p.id}"]`); if (inp) { inp.focus(); inp.select(); }
+  };
+  $('#addMatchday').onclick = () => {
+    const L = cur(), md = { id: uid(), label: 'M' + (L.matchdays.length + 1), date: new Date().toISOString().slice(0, 10) };
+    L.matchdays.push(md); L.scores[md.id] = {}; save(); renderAll();
+    const first = grid.querySelector(`[data-cell^="${md.id}|"]`);
+    if (first) { first.scrollIntoView({ block: 'nearest', inline: 'center' }); first.focus(); }
+  };
+
+  $('#leagueName').addEventListener('input', e => { cur().name = e.target.value; save(); renderLeagueBar(); });
+  $('#leagueSelect').addEventListener('change', e => { state.current = e.target.value; save(); renderAll(); });
+  $('#newLeague').onclick = () => {
+    const name = prompt('Name of the new league:', 'New league'); if (name === null) return;
+    const L = blankLeague(name.trim() || 'New league');
+    state.leagues.push(L); state.current = L.id; save(); renderAll(); toast('League created');
+  };
+  $('#deleteLeague').onclick = () => {
+    const L = cur();
+    if (!confirm(`Delete “${L.name}” with all its players and scores? This can’t be undone.`)) return;
+    state.leagues = state.leagues.filter(l => l !== L);
+    if (!state.leagues.length) state.leagues.push(blankLeague('New league'));
+    state.current = state.leagues[0].id; save(); renderAll(); toast('League deleted');
+  };
+
+  document.querySelectorAll('input[name=basis],input[name=ties]').forEach(r =>
+    r.addEventListener('change', () => { cur().settings[r.name] = r.value; save(); refresh(); }));
+
+  function download(name, text, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  const slug = s => (s || 'league').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'league';
+
+  $('#exportCsv').onclick = () => {
+    const L = cur(), rows = computeStandings(L, L.matchdays);
+    const q = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v;
+    const mdPts = L.matchdays.map(md => matchdayPoints(L, md).pts);
+    const lines = [['Pos', 'Player', 'Played', 'Wins', 'Score', 'Points', ...L.matchdays.map(m => m.label + ' pts')].map(q).join(',')];
+    rows.forEach(r => lines.push([r.pos, r.p.name, r.played, r.wins, r.score, r.pts,
+      ...mdPts.map(p => p[r.p.id] ?? '')].map(q).join(',')));
+    download(slug(L.name) + '-table.csv', '\uFEFF' + lines.join('\r\n'), 'text/csv');
+  };
+  $('#exportJson').onclick = () => download('league-backup.json', JSON.stringify(state, null, 2), 'application/json');
+  $('#importBtn').onclick = () => $('#importFile').click();
+  $('#importFile').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      const incoming = Array.isArray(data.leagues) ? data.leagues : (data.players ? [data] : null);
+      if (!incoming) throw new Error();
+      incoming.forEach(L => {
+        L.settings = Object.assign(defaults(), L.settings); L.scores = L.scores || {};
+        const i = state.leagues.findIndex(x => x.id === L.id);
+        if (i >= 0) state.leagues[i] = L; else state.leagues.push(L);
+      });
+      state.current = incoming[0].id; save(); renderAll();
+      toast(`Restored ${incoming.length} league${incoming.length === 1 ? '' : 's'}`);
+    } catch (err) { alert('That file isn’t a league backup. Choose a .json file made with “Download backup”.'); }
+  });
+
+  /* ---------- Paste from Excel ---------- */
+  const dlg = $('#pasteDialog');
+  $('#pasteBtn').onclick = () => { $('#pasteArea').value = ''; dlg.showModal(); $('#pasteArea').focus(); };
+  $('#pasteCancel').onclick = () => dlg.close();
+  $('#pasteApply').onclick = () => {
+    const text = $('#pasteArea').value.replace(/\r/g, '').trim();
+    if (!text) { dlg.close(); return; }
+    const sep = text.includes('\t') ? '\t' : ',';
+    const rows = text.split('\n').map(l => l.split(sep).map(c => c.trim()));
+    const numeric = c => c !== '' && isFinite(Number(c));
+    let header = rows.find(r => r.slice(1).some(c => c && !numeric(c)) && r.slice(1).every(c => !numeric(c)));
+    const dataRows = rows.filter(r => r[0] && !/^date$/i.test(r[0]) && r.slice(1).some(numeric));
+    if (!dataRows.length) { alert('No player rows with scores were found. Each row needs a name in the first column and scores after it.'); return; }
+    const width = Math.max(...dataRows.map(r => r.length));
+    const usedCols = [];
+    for (let c = 1; c < width; c++) if (dataRows.some(r => numeric(r[c] ?? ''))) usedCols.push(c);
+    const L = cur();
+    if ((L.players.length || L.matchdays.length) && !confirm(`Replace the players and scores in “${L.name}” with the pasted data?`)) return;
+    L.players = dataRows.map(r => ({ id: uid(), name: r[0] }));
+    L.matchdays = usedCols.map((c, i) => ({ id: uid(), label: (header && header[c]) || 'M' + (i + 1), date: '' }));
+    L.scores = {};
+    L.matchdays.forEach((md, i) => {
+      L.scores[md.id] = {};
+      dataRows.forEach((r, j) => { const c = r[usedCols[i]] ?? ''; if (numeric(c)) L.scores[md.id][L.players[j].id] = Number(c); });
+    });
+    save(); dlg.close(); renderAll();
+    toast(`Loaded ${L.players.length} players and ${L.matchdays.length} match days`);
+  };
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
